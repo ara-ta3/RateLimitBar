@@ -22,7 +22,12 @@ const (
 	cursorKeychainService  = "cursor-access-token"
 	cursorRequestTimeout   = 15 * time.Second
 	cursorMaxResponseBytes = 1 << 20
+
+	// security exits with the low byte of errSecItemNotFound (-25300).
+	keychainItemNotFoundExitCode = 44
 )
+
+var ErrCursorLoginRequired = errors.New("Cursor Agent CLI sign-in required")
 
 // CursorAuthStore は Cursor のローカル認証情報から access token を取り出す。
 type CursorAuthStore interface {
@@ -74,7 +79,11 @@ func (c cursor) Fetch(ctx context.Context) (usage.Usage, error) {
 		return usage.Usage{}, fmt.Errorf("request cursor usage: %s", redact(err.Error(), token))
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnauthorized:
+		return usage.Usage{}, fmt.Errorf("cursor usage API returned status %d: %w", resp.StatusCode, ErrCursorLoginRequired)
+	default:
 		return usage.Usage{}, fmt.Errorf("cursor usage API returned status %d", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, cursorMaxResponseBytes))
@@ -97,7 +106,7 @@ func (c cursor) Fetch(ctx context.Context) (usage.Usage, error) {
 func newCursorUsageRequest(ctx context.Context, token string) (*http.Request, error) {
 	userID, err := cursorUserID(token)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrCursorLoginRequired, err)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cursorUsageURL, nil)
 	if err != nil {
@@ -137,11 +146,15 @@ func (keychainAuthStore) AccessToken(ctx context.Context) (string, error) {
 	cmd := exec.CommandContext(ctx, "security", "find-generic-password", "-s", cursorKeychainService, "-w")
 	cmd.Stdout = &stdout
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("cursor token not found in keychain: %w", err)
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) && exitErr.ExitCode() == keychainItemNotFoundExitCode {
+			return "", fmt.Errorf("cursor token not found in keychain: %w", ErrCursorLoginRequired)
+		}
+		return "", fmt.Errorf("read cursor token from keychain: %w", err)
 	}
 	token := strings.TrimSpace(stdout.String())
 	if token == "" {
-		return "", errors.New("cursor token in keychain is empty")
+		return "", fmt.Errorf("cursor token in keychain is empty: %w", ErrCursorLoginRequired)
 	}
 	return token, nil
 }

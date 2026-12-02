@@ -168,11 +168,21 @@ func TestCursorFetchFailsWithoutCallingTheAPIWhenTheTokenIsNotAJWT(t *testing.T)
 
 	_, err := p.Fetch(context.Background())
 
-	if err == nil {
-		t.Fatal("Fetch() error = nil, want error")
+	if errors.Is(err, provider.ErrCursorLoginRequired) != true {
+		t.Fatalf("Fetch() error = %v, want sign-in required", err)
 	}
 	if len(client.requests) != 0 {
 		t.Errorf("requests = %d, want 0", len(client.requests))
+	}
+}
+
+func TestCursorFetchRequiresLoginWhenTheAPIRejectsTheToken(t *testing.T) {
+	p := provider.NewCursorWith(&fakeAuthStore{tokens: []string{cursorToken}}, &fakeHTTP{do: respondWith(http.StatusUnauthorized, "")})
+
+	_, err := p.Fetch(context.Background())
+
+	if errors.Is(err, provider.ErrCursorLoginRequired) != true {
+		t.Fatalf("Fetch() error = %v, want sign-in required", err)
 	}
 }
 

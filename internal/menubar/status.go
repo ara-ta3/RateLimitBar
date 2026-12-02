@@ -30,7 +30,11 @@ func statusModel(results []usage.Result, sel *Selection, language i18n.Language)
 		switch {
 		case result.Err != nil:
 			entry.Unavailable = true
-			model.Tooltip += "\n" + result.Provider + ": " + language.Text(failedToFetch, "取得に失敗しました")
+			message := loginRecovery(result.Err, language)
+			if message == "" {
+				message = language.Text(failedToFetch, "取得に失敗しました")
+			}
+			model.Tooltip += "\n" + result.Provider + ": " + message
 		case len(selected) == 0:
 			entry.Unavailable = true
 			model.Tooltip += "\n" + result.Provider + ": " + language.Text("No usage data", "使用率のデータがありません")

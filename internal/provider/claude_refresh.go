@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -17,6 +19,8 @@ import (
 
 const DefaultClaudeTimeout = 20 * time.Second
 
+var ErrClaudeLoginRequired = errors.New("Claude Code sign-in required")
+
 func refreshClaude(ctx context.Context, path string) error {
 	executable, err := ResolveExecutable("claude", "")
 	if err != nil {
@@ -27,7 +31,29 @@ func refreshClaude(ctx context.Context, path string) error {
 	if err := os.MkdirAll(cmd.Dir, 0700); err != nil {
 		return err
 	}
+	if claudeLoggedOut(ctx, string(executable), cmd.Dir) {
+		return ErrClaudeLoginRequired
+	}
 	return runClaudeUsage(ctx, cmd, path)
+}
+
+func claudeLoggedOut(ctx context.Context, executable, dir string) bool {
+	authCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(authCtx, executable, "auth", "status", "--json")
+	cmd.Dir = dir
+	cmd.WaitDelay = 250 * time.Millisecond
+	output, err := cmd.Output()
+	if err != nil {
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
+			return false
+		}
+	}
+	var status struct {
+		LoggedIn *bool `json:"loggedIn"`
+	}
+	return json.Unmarshal(output, &status) == nil && status.LoggedIn != nil && !*status.LoggedIn
 }
 
 func runClaudeUsage(ctx context.Context, cmd *exec.Cmd, path string) error {
