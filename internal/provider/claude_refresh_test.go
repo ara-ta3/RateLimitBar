@@ -103,7 +103,12 @@ func TestClaudeFetchKeepsCacheStaleWhenRefreshFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got, usage.Usage{Windows: []usage.Window{{Label: WindowFiveHour, UsedPercent: 12, ResetsAt: time.Unix(4102444800, 0)}}, ReceivedAt: now, Stale: true}) {
+	if !reflect.DeepEqual(got, usage.Usage{
+		Windows:    []usage.Window{{Label: WindowFiveHour, UsedPercent: 12, ResetsAt: time.Unix(4102444800, 0)}},
+		ReceivedAt: now,
+		Stale:      true,
+		RefreshErr: context.DeadlineExceeded,
+	}) {
 		t.Fatalf("usage = %+v", got)
 	}
 }
