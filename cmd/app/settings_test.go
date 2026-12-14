@@ -16,6 +16,10 @@ func TestCLISettingsDisplayDiscoveredPaths(t *testing.T) {
 	if err := os.WriteFile(codexPath, []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
+	agyPath := filepath.Join(dir, "agy")
+	if err := os.WriteFile(agyPath, []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("PATH", dir)
 	store, err := config.NewStore(filepath.Join(t.TempDir(), "settings.json"))
 	if err != nil {
@@ -27,6 +31,12 @@ func TestCLISettingsDisplayDiscoveredPaths(t *testing.T) {
 	}
 	if got := actions[0].Title(); got != "Codex CLI: "+codexPath+"（変更…）" {
 		t.Fatalf("Codex title = %q", got)
+	}
+	if actions[1].Label != "Antigravity CLI" || actions[1].Detail() != agyPath {
+		t.Fatalf("Antigravity settings = %q, %q", actions[1].Label, actions[1].Detail())
+	}
+	if got := actions[1].Title(); got != "Antigravity CLI: "+agyPath+"（変更…）" {
+		t.Fatalf("Antigravity title = %q", got)
 	}
 }
 
@@ -42,6 +52,12 @@ func TestCLISettingsDisplaySelectedPathAndReportMissingCLI(t *testing.T) {
 	}
 	if got := actions[0].Title(); got != "Codex CLI: 未検出（指定…）" {
 		t.Fatalf("Codex title = %q", got)
+	}
+	if actions[1].Detail() != "未検出" {
+		t.Fatalf("Antigravity settings detail = %q", actions[1].Detail())
+	}
+	if got := actions[1].Title(); got != "Antigravity CLI: 未検出（指定…）" {
+		t.Fatalf("Antigravity title = %q", got)
 	}
 	path := filepath.Join(t.TempDir(), "codex with spaces")
 	if err := os.WriteFile(path, []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
@@ -67,7 +83,10 @@ func TestSwitchLanguagePersistsAndClearingPathsKeepsLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Update(func(s *config.Settings) { s.CodexPath = "/cli/codex" }); err != nil {
+	if err := store.Update(func(s *config.Settings) {
+		s.CodexPath = "/cli/codex"
+		s.AntigravityPath = "/cli/agy"
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if !languageSettings(store).Change(context.Background(), i18n.English) {
@@ -77,14 +96,14 @@ func TestSwitchLanguagePersistsAndClearingPathsKeepsLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := restarted.Settings(); got != (config.Settings{CodexPath: "/cli/codex", Language: i18n.English}) {
+	if got := restarted.Settings(); got != (config.Settings{CodexPath: "/cli/codex", AntigravityPath: "/cli/agy", Language: i18n.English}) {
 		t.Fatalf("settings = %+v", got)
 	}
 	actions := sourceActions(restarted)
-	if got := actions[1].Title(); got != "Clear CLI paths (use automatic detection)" {
+	if got := actions[2].Title(); got != "Clear CLI paths (use automatic detection)" {
 		t.Fatalf("title = %q", got)
 	}
-	if !actions[1].OnClick(context.Background()) {
+	if !actions[2].OnClick(context.Background()) {
 		t.Fatal("reset failed")
 	}
 	saved, err := config.Load(path)

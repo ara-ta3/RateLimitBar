@@ -6,7 +6,7 @@
 
 <p align="center">English | <a href="README.ja.md">日本語</a></p>
 
-<p align="center">Claude, Codex, and Cursor usage at a glance in your macOS menu bar.</p>
+<p align="center">Claude, Codex, Cursor, and Google Antigravity usage at a glance in your macOS menu bar.</p>
 
 <p align="center">
   <a href="https://github.com/ara-ta3/RateLimitBar/actions/workflows/ci.yml"><img src="https://github.com/ara-ta3/RateLimitBar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -17,14 +17,14 @@
 RateLimitBar is a macOS menu bar app that displays usage percentages and the time remaining until rate limits reset for AI coding tools. It refreshes every 60 seconds and lets you choose which services and usage windows to display.
 
 ```text
-Claude 5h ━╸─── Weekly ━━━╸─  Codex 5h ╸────  Cursor Monthly ━━━──
+Claude 5h ━╸─── Weekly ━━━╸─  Codex 5h ╸────  Cursor Monthly ━━━──  Antigravity Gemini 5h ╸────
 ```
 
 *Schematic menu bar display. Full service names and window labels identify each bar. Each checked window has its own bar: select the five-hour window, weekly window, both, or a model-specific window. Click to see exact percentages and reset countdowns.*
 
 ## Features
 
-- **Three services in one place** — View Claude, Codex, and Cursor usage.
+- **Four services in one place** — View Claude, Codex, Cursor, and Google Antigravity usage.
 - **Reset countdowns** — See the time remaining when a reset timestamp is available.
 - **Customizable display** — Toggle individual usage windows for each service.
 - **Automatic and manual refresh** — Updates every 60 seconds, with a `Refresh` menu item for immediate updates.
@@ -37,6 +37,7 @@ Claude 5h ━╸─── Weekly ━━━╸─  Codex 5h ╸────  Curs
 | Claude | 5-hour and weekly | Usage saved by Claude Code’s `statusLine`. Requires [integration setup](#connect-claude-code) |
 | Codex | 5-hour, weekly, and model-specific limits when available | `codex app-server`. Requires the `codex` CLI to be installed and signed in |
 | Cursor | Monthly | Access token from macOS Keychain and the usage API. Requires Cursor credentials stored in Keychain |
+| Antigravity | Gemini (5-hour, weekly), Claude/GPT (5-hour, weekly), and model-specific groups when available | `agy usage --json`. Requires the `agy` CLI (v1.5.22 or later) to be installed and signed in |
 
 Claude runs interactive `claude /usage` on refresh and reads the usage saved by statusLine. Failed refreshes and data older than 15 minutes are marked `(stale)`. The panel shows the last received time and recovery steps.
 
@@ -75,13 +76,13 @@ This generates `dist/RateLimitBar.app` for the CPU architecture of the Mac used 
 
 ## Usage
 
-Click the menu bar display to open a panel with usage bars and reset countdowns for each service. Bars and colors represent the used percentage for every service: green below 70%, yellow from 70%, and red from 90%. Both used and remaining percentages are labeled explicitly. Check or uncheck a usage window to show or hide its own bar in the menu bar. Fetching and panel updates continue when a window is unchecked. The panel’s Settings… button opens a separate window for language selection and the Codex CLI source. Clicking outside keeps the settings window open; selecting Settings… again brings the same window to the front. Right-click to open the traditional menu.
+Click the menu bar display to open a panel with usage bars and reset countdowns for each service. Bars and colors represent the used percentage for every service: green below 70%, yellow from 70%, and red from 90%. Both used and remaining percentages are labeled explicitly. Check or uncheck a usage window to show or hide its own bar in the menu bar. Fetching and panel updates continue when a window is unchecked. The panel’s Settings… button opens a separate window for language selection and the Codex / Antigravity CLI sources. Clicking outside keeps the settings window open; selecting Settings… again brings the same window to the front. Right-click to open the traditional menu.
 
 | Menu item | Action |
 | --- | --- |
 | Checkbox items for each service | Toggle individual usage windows in the menu bar |
 | `Refresh` | Fetch usage again |
-| CLI source settings / 取得元の設定 | View or change the Codex CLI path |
+| CLI source settings / 取得元の設定 | View or change the Codex / Antigravity CLI paths |
 | `Quit` | Exit the app |
 | 言語 / Language | Switch between 日本語 and English; the selection is saved |
 
@@ -95,7 +96,7 @@ Select **言語 → English** or **Language → 日本語** to switch the menu, 
 
 ### Configure CLI paths
 
-By default, the app looks for `codex` on its `PATH`. The macOS app starts the binary directly and reads `PATH` from a login shell using `$SHELL` (or `/bin/zsh` if unset). It waits up to 5 seconds and starts with the original `PATH` if loading fails.
+By default, the app looks for `codex` and `agy` on its `PATH`. The macOS app starts the binary directly and reads `PATH` from a login shell using `$SHELL` (or `/bin/zsh` if unset). It waits up to 5 seconds and starts with the original `PATH` if loading fails.
 
 If a CLI cannot be found, or you want to use a specific executable:
 
@@ -107,6 +108,7 @@ Find CLI paths in your terminal:
 
 ```sh
 command -v codex
+command -v agy
 ```
 
 Selected paths are saved in `~/Library/Application Support/RateLimitBar/settings.json` and reused on subsequent launches. Selecting a path also triggers a refresh.

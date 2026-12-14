@@ -143,3 +143,21 @@ func TestLoadingLegacyClaudePathKeepsCodexAndLanguage(t *testing.T) {
 		t.Fatalf("Load() = %+v", got)
 	}
 }
+
+func TestUpdatingAntigravityPathSurvivesRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "RateLimitBar", "settings.json")
+	store, err := config.NewStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Update(func(s *config.Settings) { s.AntigravityPath = "/cli/agy" }); err != nil {
+		t.Fatal(err)
+	}
+	restarted, err := config.NewStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := restarted.Settings(); got != (config.Settings{AntigravityPath: "/cli/agy"}) {
+		t.Fatalf("restarted Settings() = %+v", got)
+	}
+}

@@ -20,9 +20,10 @@ func windowLabels(windows []usage.Window) []string {
 
 func TestDefaultRegistrationsDeclareFixedWindowLabels(t *testing.T) {
 	want := map[string][]string{
-		"Claude": {"5h", "Weekly"},
-		"Codex":  {"5h", "Weekly"},
-		"Cursor": {"Monthly"},
+		"Claude":      {"5h", "Weekly"},
+		"Codex":       {"5h", "Weekly"},
+		"Cursor":      {"Monthly"},
+		"Antigravity": {"Gemini 5h", "Gemini Weekly", "Claude/GPT 5h", "Claude/GPT Weekly"},
 	}
 
 	registrations := provider.DefaultRegistrations(provider.Config{})

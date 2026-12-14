@@ -8,7 +8,8 @@ type Registration struct {
 }
 
 type Config struct {
-	CodexPath func() string
+	CodexPath       func() string
+	AntigravityPath func() string
 }
 
 func DefaultRegistrations(config Config) []Registration {
@@ -16,5 +17,6 @@ func DefaultRegistrations(config Config) []Registration {
 		{NewClaude(), claudeWindowLabels()},
 		{NewCodexWithPath(config.CodexPath), codexWindowLabels()},
 		{NewCursor(), []string{WindowMonthly}},
+		{NewAntigravityWithPath(config.AntigravityPath), antigravityWindowLabels()},
 	}
 }
