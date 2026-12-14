@@ -54,7 +54,8 @@ func run() error {
 		reportSettingError(ctx, settings.Settings().Language, fmt.Errorf("%s: %w", settings.Settings().Language.Text("Could not load settings. Select your CLI sources again", "設定を読み込めませんでした。取得元を再指定してください"), err))
 	}
 	registrations := provider.DefaultRegistrations(provider.Config{
-		CodexPath: func() string { return settings.Settings().CodexPath },
+		CodexPath:       func() string { return settings.Settings().CodexPath },
+		AntigravityPath: func() string { return settings.Settings().AntigravityPath },
 	})
 	providers := make([]provider.Provider, len(registrations))
 	sources := make([]menubar.Source, len(registrations))

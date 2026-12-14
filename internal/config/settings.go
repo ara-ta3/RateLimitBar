@@ -11,8 +11,9 @@ import (
 )
 
 type Settings struct {
-	Language  i18n.Language `json:"language,omitempty"`
-	CodexPath string        `json:"codexPath,omitempty"`
+	Language        i18n.Language `json:"language,omitempty"`
+	CodexPath       string        `json:"codexPath,omitempty"`
+	AntigravityPath string        `json:"antigravityPath,omitempty"`
 }
 
 type Store struct {
