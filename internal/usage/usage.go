@@ -15,6 +15,8 @@ type Usage struct {
 	ReceivedAt time.Time
 	// Stale は、元データが古く現在の使用率と異なる可能性があることを表す。
 	Stale bool
+	// RefreshErr is the failure that caused a provider to return cached usage.
+	RefreshErr error
 }
 
 // Result は Provider ごとの取得結果で、成功した Usage か Err のどちらかを持つ。

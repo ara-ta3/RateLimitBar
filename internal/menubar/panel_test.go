@@ -92,6 +92,35 @@ func TestPanelDoesNotPresentMissingUsageAsZeroPercent(t *testing.T) {
 	}
 }
 
+func TestPanelPromptsForCursorAgentLoginWhenAuthenticationFails(t *testing.T) {
+	sources := []Source{{Name: "Cursor"}}
+	panel := newUsagePanel(sources, NewSelection(sources))
+
+	actual := panel.model(i18n.Japanese, []usage.Result{{Provider: "Cursor", Err: provider.ErrCursorLoginRequired}}, time.Time{})
+
+	if !reflect.DeepEqual(actual.Providers, []popover.Provider{{
+		Name: "Cursor", Message: "Cursor: ログインが必要です。ターミナルで agent login を実行し、「更新」を押してください。",
+	}}) {
+		t.Fatalf("providers = %#v, want Cursor CLI sign-in guidance", actual.Providers)
+	}
+}
+
+func TestPanelPromptsForClaudeLoginAlongsideStaleUsage(t *testing.T) {
+	sources := []Source{{Name: "Claude"}}
+	panel := newUsagePanel(sources, NewSelection(sources))
+	received := time.Date(2026, 10, 27, 12, 0, 0, 0, time.Local)
+
+	actual := panel.model(i18n.English, []usage.Result{{Provider: "Claude", Usage: usage.Usage{
+		ReceivedAt: received, Stale: true, RefreshErr: provider.ErrClaudeLoginRequired,
+		Windows: []usage.Window{{Label: "5h", UsedPercent: 42}},
+	}}}, received)
+
+	expected := "Stale data. Sign-in required. Run claude auth login in Terminal, then select Refresh.\nLast received: " + received.Format("2006-01-02 15:04:05 MST")
+	if actual.Providers[0].Message != expected {
+		t.Fatalf("message = %q, want %q", actual.Providers[0].Message, expected)
+	}
+}
+
 func TestPanelIncludesNewlyDiscoveredWindow(t *testing.T) {
 	sources := []Source{{Name: "Codex", Windows: []string{"5h"}}}
 	sel := NewSelection(sources)

@@ -2,6 +2,7 @@ package menubar
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"sync"
@@ -124,7 +125,13 @@ func claudeRecovery(entry *popover.Provider, results []usage.Result, language i1
 		if result.Provider != "Claude" {
 			continue
 		}
+		loginMessage := loginRecovery(errors.Join(result.Err, result.Usage.RefreshErr), language)
 		switch {
+		case loginMessage != "":
+			entry.Message = loginMessage
+			if result.Usage.Stale {
+				entry.Message = language.Text("Stale data. ", "古いデータです。") + entry.Message
+			}
 		case result.Err != nil || len(result.Usage.Windows) == 0:
 			entry.Message = language.Text(
 				"Usage unavailable. Check the statusLine setup and run Claude /usage once in the RateLimitBar cache folder to complete login and workspace trust. Then select Refresh.",

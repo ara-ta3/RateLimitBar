@@ -27,6 +27,9 @@ func formatResultAt(r usage.Result, now time.Time) string {
 
 func formatLocalizedResultAt(r usage.Result, now time.Time, language i18n.Language) string {
 	if r.Err != nil {
+		if message := loginRecovery(r.Err, language); message != "" {
+			return r.Provider + ": " + message
+		}
 		if errors.Is(r.Err, provider.ErrExecutableUnavailable) {
 			return r.Provider + ": " + language.Text("CLI not found (CLI source settings…)", "CLIが見つかりません（取得元の設定…）")
 		}
@@ -41,6 +44,21 @@ func formatLocalizedResultAt(r usage.Result, now time.Time, language i18n.Langua
 		text += language.Text(staleSuffix, "（古いデータ）")
 	}
 	return text
+}
+
+func loginRecovery(err error, language i18n.Language) string {
+	switch {
+	case errors.Is(err, provider.ErrCursorLoginRequired):
+		return language.Text(
+			"Sign-in required. Run agent login in Terminal, then select Refresh.",
+			"ログインが必要です。ターミナルで agent login を実行し、「更新」を押してください。")
+	case errors.Is(err, provider.ErrClaudeLoginRequired):
+		return language.Text(
+			"Sign-in required. Run claude auth login in Terminal, then select Refresh.",
+			"ログインが必要です。ターミナルで claude auth login を実行し、「更新」を押してください。")
+	default:
+		return ""
+	}
 }
 
 const (

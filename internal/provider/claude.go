@@ -58,5 +58,8 @@ func (c claude) Fetch(ctx context.Context) (usage.Usage, error) {
 	if len(windows) == 0 {
 		return usage.Usage{}, errors.Join(refreshErr, errors.New("Claude statusLine cache has no active rate limit windows; run Claude /usage with statusLine configured"))
 	}
-	return usage.Usage{Windows: windows, ReceivedAt: snapshot.FetchedAt, Stale: refreshErr != nil || now.Sub(snapshot.FetchedAt) > c.staleAfter}, nil
+	return usage.Usage{
+		Windows: windows, ReceivedAt: snapshot.FetchedAt,
+		Stale: refreshErr != nil || now.Sub(snapshot.FetchedAt) > c.staleAfter, RefreshErr: refreshErr,
+	}, nil
 }

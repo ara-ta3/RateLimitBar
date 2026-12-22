@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -178,5 +179,54 @@ func TestClaudeDefaultProviderReadsStatusLineCachePath(t *testing.T) {
 	}
 	if got.Stale != true {
 		t.Fatalf("Stale = %v, want true", got.Stale)
+	}
+}
+
+func TestClaudeFetchKeepsActiveCachedUsageWhenLoggedOut(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	bin := t.TempDir()
+	t.Setenv("PATH", bin)
+	script := `#!/bin/sh
+if [ "$*" = "auth status --json" ]; then
+	printf '%s\n' '{"loggedIn":false}'
+	exit 1
+fi
+exit 2
+`
+	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	path, err := claudeusage.CachePath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"fetched_at":"2023-11-14T22:13:20Z","rate_limits":{"five_hour":{"used_percentage":23,"resets_at":4102444800}}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := provider.NewClaude().Fetch(context.Background())
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, usage.Usage{
+		Windows:    []usage.Window{{Label: "5h", UsedPercent: 23, ResetsAt: time.Unix(4102444800, 0)}},
+		ReceivedAt: fetchedAt.UTC(),
+		Stale:      true,
+		RefreshErr: provider.ErrClaudeLoginRequired,
+	}) {
+		t.Fatalf("Fetch() = %+v, want cached usage with sign-in required", got)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = provider.NewClaude().Fetch(context.Background())
+
+	if errors.Is(err, provider.ErrClaudeLoginRequired) != true {
+		t.Fatalf("Fetch() error = %v, want sign-in required without a cache", err)
 	}
 }
