@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	fyne.io/systray v1.12.3
-	github.com/creack/pty v1.1.24
+	github.com/creack/pty v1.1.25
 )
 
 require (
